@@ -55,4 +55,8 @@ describe('App Component', () => {
       screen.getByRole('heading', { name: 'Documentation' })
     ).toBeTruthy()
   })
+
+  it('demonstrates a failing test', () => {
+    expect(1 + 1).toBe(5)
+  })
 })
