@@ -2,8 +2,7 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'NodeJS'
-        sonarscanner 'SonarScanner'
+    nodejs 'NodeJS'
     }
 
     environment {
