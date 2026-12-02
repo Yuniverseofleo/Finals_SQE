@@ -6,6 +6,11 @@ pipeline {
         nodejs 'NodeJS'
     }
 
+    environment {
+        SONAR_PROJECT_KEY = 'sqe-final-project'
+        ARTIFACT_NAME = "react-app-${env.BUILD_NUMBER}.tar.gz"
+    }
+
     stages {
         stage('Install Dependencies') {
             steps {
@@ -15,7 +20,7 @@ pipeline {
 
         stage('Run Vitest Tests') {
             steps {
-                sh 'npm run test:coverage'
+                sh 'npm run test -- --run --coverage'
             }
         }
 
@@ -26,34 +31,64 @@ pipeline {
         }
 
         stage('Production Build') {
+            when {
+                anyOf {
+                    branch 'develop'
+                    branch 'main'
+                }
+            }
             steps {
                 sh 'npm run build'
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('SonarQube Analysis & Quality Gate') {
+            when {
+                branch 'main'
+            }
             steps {
-                script {
-                    def scannerHome = tool(
-                        name: 'SonarScanner',
-                        type: 'hudson.plugins.sonar.SonarRunnerInstallation'
-                    )
-
-                    withSonarQubeEnv('SonarQube') {
-                        sh "${scannerHome}/bin/sonar-scanner"
-                    }
+                withSonarQubeEnv('SonarQube') {
+                    sh """
+                        sonar-scanner \
+                          -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                          -Dsonar.sources=src \
+                          -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                    """
                 }
+
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Package & Archive Artifact') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh """
+                    tar --exclude='node_modules' \
+                        --exclude='.git' \
+                        --exclude='coverage' \
+                        -czf ${ARTIFACT_NAME} dist Dockerfile
+                """
+
+                archiveArtifacts artifacts: "${ARTIFACT_NAME}", fingerprint: true
             }
         }
     }
 
     post {
         success {
-            echo 'SQE Finals CI Pipeline completed successfully!'
+            archiveArtifacts artifacts: 'dist/**/*,coverage/lcov.info',
+                             fingerprint: true
+
+            echo "SQE Finals CI Pipeline completed successfully on '${env.BRANCH_NAME}' (#${env.BUILD_NUMBER})!"
         }
 
         failure {
-            echo 'SQE Finals CI Pipeline failed. Check the console output.'
+            echo "SQE Finals CI Pipeline failed on '${env.BRANCH_NAME}' (#${env.BUILD_NUMBER})."
         }
     }
 }
