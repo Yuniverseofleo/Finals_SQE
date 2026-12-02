@@ -55,3 +55,4 @@ describe('App Component', () => {
       screen.getByRole('heading', { name: 'Documentation' })
     ).toBeTruthy()
   })
+})
