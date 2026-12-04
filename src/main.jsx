@@ -1,29 +1,16 @@
-import { describe, it, expect, vi } from "vitest";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import App from "./App.jsx";
 
-const { renderMock, createRootMock } = vi.hoisted(() => ({
-  renderMock: vi.fn(),
-  createRootMock: vi.fn()
-}));
+const rootElement = document.getElementById("root");
 
-vi.mock("react-dom/client", () => ({
-  createRoot: createRootMock
-}));
+if (rootElement) {
+  const root = createRoot(rootElement);
 
-vi.mock("./App.jsx", () => ({
-  default: () => null
-}));
-
-createRootMock.mockReturnValue({
-  render: renderMock
-});
-
-describe("Main Entry Point", () => {
-  it("should render the React application", async () => {
-    document.body.innerHTML = '<div id="root"></div>';
-
-    await import("./main.jsx");
-
-    expect(createRootMock).toHaveBeenCalled();
-    expect(renderMock).toHaveBeenCalled();
-  });
-});
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+}
