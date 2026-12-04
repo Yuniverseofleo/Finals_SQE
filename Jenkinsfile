@@ -20,7 +20,7 @@ pipeline {
 
         stage('Run Vitest Tests') {
             steps {
-                sh 'npm run test -- --run --coverage'
+                sh 'npm run test:coverage'
             }
         }
 
@@ -47,13 +47,18 @@ pipeline {
                 branch 'main'
             }
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    sh """
-                        sonar-scanner \
-                          -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                          -Dsonar.sources=src \
-                          -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-                    """
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                              -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                              -Dsonar.sources=src \
+                              -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
+                              -Dsonar.coverage.exclusions=src/main.jsx
+                        """
+                    }
                 }
 
                 timeout(time: 5, unit: 'MINUTES') {
@@ -74,7 +79,8 @@ pipeline {
                         -czf ${ARTIFACT_NAME} dist Dockerfile
                 """
 
-                archiveArtifacts artifacts: "${ARTIFACT_NAME}", fingerprint: true
+                archiveArtifacts artifacts: "${ARTIFACT_NAME}",
+                                 fingerprint: true
             }
         }
     }

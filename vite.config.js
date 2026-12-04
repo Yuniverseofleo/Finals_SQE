@@ -1,21 +1,25 @@
 
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
   test: {
-    environment: 'jsdom',
+    globals: true,
+    environment: "jsdom",
     coverage: {
-      provider: 'v8',
-      reporter: ['text', 'lcov', 'html'],
-      reportsDirectory: './coverage',
-      include: ['src/App.jsx'],
+      provider: "v8",
+      reporter: ["text", "html", "lcov"],
+      reportsDirectory: "./coverage",
+      include: ["src/**/*.{js,jsx}"],
       exclude: [
-        'src/**/*.test.jsx',
-        'src/**/__tests__/**',
-        'src/main.jsx'
+        "src/main.jsx",
+        "src/**/*.test.js",
+        "src/**/*.test.jsx",
+        "src/**/*.spec.js",
+        "src/**/*.spec.jsx",
+        "src/**/__tests__/**"
       ]
     }
   }
-})
+});

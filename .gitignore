@@ -1,3 +1,13 @@
+# Dependencies and generated files
+node_modules/
+coverage/
+dist/
+dist-ssr/
+*.local
+
+# Jenkins backup
+jenkins_finals_home_backup.tar.gz
+
 # Logs
 logs
 *.log
@@ -7,15 +17,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
