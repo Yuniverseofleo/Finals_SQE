@@ -1,18 +1,45 @@
+import { describe, it, expect, vi } from "vitest";
 
-import React from "react";
+const { mockRender, mockCreateRoot } = vi.hoisted(() => ({
+  mockRender: vi.fn(),
+  mockCreateRoot: vi.fn()
+}));
+
+vi.mock("react-dom/client", () => ({
+  createRoot: mockCreateRoot
+}));
+
+vi.mock("./App.jsx", () => ({
+  default: () => <div>Test App</div>
+}));
+
 import { createRoot } from "react-dom/client";
-import App from "./App.jsx";
-import "./index.css";
-import "./App.css";
 
-const rootElement = document.getElementById("root");
+describe("main.jsx", () => {
+  it("mounts the React application", async () => {
+    document.body.innerHTML = '<div id="root"></div>';
 
-if (!rootElement) {
-  throw new Error('Root element with id "root" was not found.');
-}
+    mockCreateRoot.mockReturnValue({
+      render: mockRender
+    });
 
-createRoot(rootElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+    vi.resetModules();
+    await import("./main.jsx");
+
+    expect(createRoot).toHaveBeenCalledWith(
+      document.getElementById("root")
+    );
+
+    expect(mockRender).toHaveBeenCalled();
+  });
+
+  it("throws an error when root is missing", async () => {
+    document.body.innerHTML = "";
+
+    vi.resetModules();
+
+    await expect(import("./main.jsx")).rejects.toThrow(
+      'Root element with id "root" was not found.'
+    );
+  });
+});
