@@ -11,7 +11,7 @@ pipeline {
 
         string(
             name: 'CI_BUILD_NUMBER',
-            defaultValue: '42',
+            defaultValue: '43',
             description: 'Enter the successful CI build number to deploy'
         )
     }
@@ -39,7 +39,7 @@ pipeline {
                 copyArtifacts(
                     projectName: "${env.CI_PROJECT}",
                     selector: specific("${params.CI_BUILD_NUMBER}"),
-                    filter: 'dist/**',
+                    filter: 'react-app-*.tar.gz',
                     fingerprintArtifacts: true
                 )
 
@@ -47,34 +47,33 @@ pipeline {
             }
         }
 
+        stage('Extract CI Artifact') {
+            steps {
+                sh 'tar -xzf react-app-${params.CI_BUILD_NUMBER}.tar.gz'
+            }
+        }
+
         stage('Verify Downloaded Artifact') {
             steps {
                 script {
                     if (!fileExists('dist/index.html')) {
-                        error('dist/index.html was not found. Check the CI artifact.')
+                        error('dist/index.html was not found.')
                     }
 
-                    echo 'Build artifact verified.'
+                    if (!fileExists('Dockerfile')) {
+                        error('Dockerfile was not found in the CI artifact.')
+                    }
+
+                    echo 'CI artifact verified successfully.'
                 }
             }
         }
 
         stage('Prepare Docker Image') {
             steps {
-                script {
-                    writeFile(
-                        file: 'Dockerfile',
-                        text: '''
-FROM nginx:alpine
-COPY dist/ /usr/share/nginx/html/
-EXPOSE 80
-'''
-                    )
-
-                    sh """
-                        docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} .
-                    """
-                }
+                sh """
+                    docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} .
+                """
             }
         }
 
@@ -131,6 +130,12 @@ EXPOSE 80
 
                     sh """
                         docker ps --filter "publish=${selectedPort}"
+                        docker logs ${[
+                            'Development': 'react-dev',
+                            'Testing': 'react-test',
+                            'Staging': 'react-staging',
+                            'Production': 'react-production'
+                        ][params.DEPLOY_ENVIRONMENT]} --tail 10
                     """
 
                     echo "Application URL: http://localhost:${selectedPort}"
