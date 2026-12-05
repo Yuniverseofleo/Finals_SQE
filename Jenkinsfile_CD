@@ -6,18 +6,18 @@ pipeline {
         choice(
             name: 'DEPLOY_ENVIRONMENT',
             choices: ['Development', 'Testing', 'Staging', 'Production'],
-            description: 'Select deployment environment'
+            description: 'Select the deployment environment'
         )
 
         string(
             name: 'CI_BUILD_NUMBER',
-            defaultValue: '1',
-            description: 'Successful CI Main build number to deploy'
+            defaultValue: '42',
+            description: 'Enter the successful CI build number to deploy'
         )
     }
 
     environment {
-        projectName: 'SQE_Finals_Project/main',
+        CI_PROJECT = 'SQE_Finals_Project/main'
         DOCKER_IMAGE = 'react-finals-release'
     }
 
@@ -34,18 +34,46 @@ pipeline {
 
         stage('Download CI Artifact') {
             steps {
+                deleteDir()
+
                 copyArtifacts(
-                    projectName: "${env.CI_JOB_NAME}",
+                    projectName: "${env.CI_PROJECT}",
                     selector: specific("${params.CI_BUILD_NUMBER}"),
-                    filter: 'dist/**'
+                    filter: 'dist/**',
+                    fingerprintArtifacts: true
                 )
+
+                echo 'CI artifact downloaded successfully.'
+            }
+        }
+
+        stage('Verify Downloaded Artifact') {
+            steps {
+                script {
+                    if (!fileExists('dist/index.html')) {
+                        error('dist/index.html was not found. Check the CI artifact.')
+                    }
+
+                    echo 'Build artifact verified.'
+                }
             }
         }
 
         stage('Prepare Docker Image') {
             steps {
                 script {
-                    sh 'docker build -t react-finals-release:${BUILD_NUMBER} .'
+                    writeFile(
+                        file: 'Dockerfile',
+                        text: '''
+FROM nginx:alpine
+COPY dist/ /usr/share/nginx/html/
+EXPOSE 80
+'''
+                    )
+
+                    sh """
+                        docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} .
+                    """
                 }
             }
         }
@@ -54,21 +82,37 @@ pipeline {
             steps {
                 script {
                     def environments = [
-                        'Development': [container: 'react-dev', port: '8081'],
-                        'Testing': [container: 'react-test', port: '8082'],
-                        'Staging': [container: 'react-staging', port: '8083'],
-                        'Production': [container: 'react-production', port: '8084']
+                        'Development': [
+                            container: 'react-dev',
+                            port: '8081'
+                        ],
+                        'Testing': [
+                            container: 'react-test',
+                            port: '8082'
+                        ],
+                        'Staging': [
+                            container: 'react-staging',
+                            port: '8083'
+                        ],
+                        'Production': [
+                            container: 'react-production',
+                            port: '8084'
+                        ]
                     ]
 
                     def selected = environments[params.DEPLOY_ENVIRONMENT]
 
                     sh """
                         docker rm -f ${selected.container} || true
+
                         docker run -d \
                             --name ${selected.container} \
+                            --restart unless-stopped \
                             -p ${selected.port}:80 \
-                            react-finals-release:${BUILD_NUMBER}
+                            ${DOCKER_IMAGE}:${BUILD_NUMBER}
                     """
+
+                    echo "Deployed to ${params.DEPLOY_ENVIRONMENT}"
                 }
             }
         }
@@ -76,7 +120,20 @@ pipeline {
         stage('Deployment Verification') {
             steps {
                 script {
-                    echo "Deployment completed for ${params.DEPLOY_ENVIRONMENT}"
+                    def ports = [
+                        'Development': '8081',
+                        'Testing': '8082',
+                        'Staging': '8083',
+                        'Production': '8084'
+                    ]
+
+                    def selectedPort = ports[params.DEPLOY_ENVIRONMENT]
+
+                    sh """
+                        docker ps --filter "publish=${selectedPort}"
+                    """
+
+                    echo "Application URL: http://localhost:${selectedPort}"
                 }
             }
         }
@@ -85,10 +142,16 @@ pipeline {
     post {
         success {
             echo 'CD Pipeline completed successfully!'
+            echo "Environment: ${params.DEPLOY_ENVIRONMENT}"
+            echo "CI Build: ${params.CI_BUILD_NUMBER}"
         }
 
         failure {
-            echo 'CD Pipeline failed. Check deployment logs.'
+            echo 'CD Pipeline failed. Check the deployment logs.'
+        }
+
+        always {
+            echo 'CD Pipeline execution finished.'
         }
     }
 }
