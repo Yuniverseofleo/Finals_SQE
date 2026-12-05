@@ -11,7 +11,7 @@ pipeline {
 
         string(
             name: 'CI_BUILD_NUMBER',
-            defaultValue: '43',
+            defaultValue: '46',
             description: 'Enter the successful CI build number to deploy'
         )
     }
@@ -49,7 +49,9 @@ pipeline {
 
         stage('Extract CI Artifact') {
             steps {
-                sh 'tar -xzf react-app-${params.CI_BUILD_NUMBER}.tar.gz'
+                sh "tar -xzf react-app-${params.CI_BUILD_NUMBER}.tar.gz"
+
+                echo 'CI artifact extracted successfully.'
             }
         }
 
@@ -74,6 +76,8 @@ pipeline {
                 sh """
                     docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} .
                 """
+
+                echo 'Docker image created successfully.'
             }
         }
 
@@ -119,26 +123,34 @@ pipeline {
         stage('Deployment Verification') {
             steps {
                 script {
-                    def ports = [
-                        'Development': '8081',
-                        'Testing': '8082',
-                        'Staging': '8083',
-                        'Production': '8084'
+                    def environments = [
+                        'Development': [
+                            container: 'react-dev',
+                            port: '8081'
+                        ],
+                        'Testing': [
+                            container: 'react-test',
+                            port: '8082'
+                        ],
+                        'Staging': [
+                            container: 'react-staging',
+                            port: '8083'
+                        ],
+                        'Production': [
+                            container: 'react-production',
+                            port: '8084'
+                        ]
                     ]
 
-                    def selectedPort = ports[params.DEPLOY_ENVIRONMENT]
+                    def selected = environments[params.DEPLOY_ENVIRONMENT]
 
                     sh """
-                        docker ps --filter "publish=${selectedPort}"
-                        docker logs ${[
-                            'Development': 'react-dev',
-                            'Testing': 'react-test',
-                            'Staging': 'react-staging',
-                            'Production': 'react-production'
-                        ][params.DEPLOY_ENVIRONMENT]} --tail 10
+                        docker ps --filter "name=${selected.container}"
+
+                        docker inspect --format='{{.State.Running}}' ${selected.container}
                     """
 
-                    echo "Application URL: http://localhost:${selectedPort}"
+                    echo "Application URL: http://localhost:${selected.port}"
                 }
             }
         }
