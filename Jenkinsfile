@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -7,53 +6,84 @@ pipeline {
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
         stage('Install Dependencies') {
             steps {
                 sh 'npm ci'
             }
         }
 
-        stage('Run Vitest Tests') {
+        stage('Test') {
             steps {
-                sh 'npm run test:coverage'
+                sh 'npm test'
             }
         }
 
-        stage('Code Quality - Oxlint') {
+        stage('Generate Coverage') {
             steps {
-                sh 'npm run lint'
+                sh 'npm run coverage'
             }
         }
 
-        stage('Production Build') {
+        stage('SonarQube Analysis') {
+            when {
+                branch 'main'
+            }
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                            -Dsonar.projectKey=react-task-tracker \
+                            -Dsonar.sources=src \
+                            -Dsonar.tests=src \
+                            -Dsonar.test.inclusions='src/**/*.test.jsx' \
+                            -Dsonar.exclusions='src/**/*.test.jsx' \
+                            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                        """
+                    }
+                }
+            }
+        }
+    
+        stage('Quality Gate') {
+            when {
+                branch 'main'
+            }
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Build') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                }
+            }
             steps {
                 sh 'npm run build'
             }
         }
 
-        stage('SonarQube Analysis') {
-            steps {
-                script {
-                    def scannerHome = tool(
-                        name: 'SonarScanner',
-                        type: 'hudson.plugins.sonar.SonarRunnerInstallation'
-                    )
-
-                    withSonarQubeEnv('SonarQube') {
-                        sh "${scannerHome}/bin/sonar-scanner"
-                    }
-                }
+        stage('Archive Artifact') {
+            when {
+                branch 'main'
             }
-        }
-    }
-
-    post {
-        success {
-            echo 'SQE Finals CI Pipeline completed successfully!'
-        }
-
-        failure {
-            echo 'SQE Finals CI Pipeline failed. Check the console output.'
+            steps {
+                sh 'tar -czf react-app-${BUILD_NUMBER}.tar.gz dist Dockerfile'
+                archiveArtifacts artifacts: 'react-app-*.tar.gz',
+                                 fingerprint: true
+            }
         }
     }
 }
