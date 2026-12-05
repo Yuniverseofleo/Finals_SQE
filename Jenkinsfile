@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -51,7 +52,7 @@ pipeline {
                 }
             }
         }
-    
+
         stage('Quality Gate') {
             when {
                 branch 'main'
@@ -81,8 +82,10 @@ pipeline {
             }
             steps {
                 sh 'tar -czf react-app-${BUILD_NUMBER}.tar.gz dist Dockerfile'
+
                 archiveArtifacts artifacts: 'react-app-*.tar.gz',
-                                 fingerprint: true
+                                 fingerprint: true,
+                                 allowEmptyArchive: false
             }
         }
     }
