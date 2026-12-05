@@ -1,0 +1,94 @@
+
+pipeline {
+    agent any
+
+    parameters {
+        choice(
+            name: 'DEPLOY_ENVIRONMENT',
+            choices: ['Development', 'Testing', 'Staging', 'Production'],
+            description: 'Select deployment environment'
+        )
+
+        string(
+            name: 'CI_BUILD_NUMBER',
+            defaultValue: '1',
+            description: 'Successful CI Main build number to deploy'
+        )
+    }
+
+    environment {
+        CI_JOB_NAME = 'SQE_Finals_Project_Main'
+        DOCKER_IMAGE = 'react-finals-release'
+    }
+
+    stages {
+
+        stage('Select Deployment Environment') {
+            steps {
+                script {
+                    echo "Selected Environment: ${params.DEPLOY_ENVIRONMENT}"
+                    echo "CI Build Number: ${params.CI_BUILD_NUMBER}"
+                }
+            }
+        }
+
+        stage('Download CI Artifact') {
+            steps {
+                copyArtifacts(
+                    projectName: "${env.CI_JOB_NAME}",
+                    selector: specific("${params.CI_BUILD_NUMBER}"),
+                    filter: 'dist/**'
+                )
+            }
+        }
+
+        stage('Prepare Docker Image') {
+            steps {
+                script {
+                    sh 'docker build -t react-finals-release:${BUILD_NUMBER} .'
+                }
+            }
+        }
+
+        stage('Deploy to Selected Environment') {
+            steps {
+                script {
+                    def environments = [
+                        'Development': [container: 'react-dev', port: '8081'],
+                        'Testing': [container: 'react-test', port: '8082'],
+                        'Staging': [container: 'react-staging', port: '8083'],
+                        'Production': [container: 'react-production', port: '8084']
+                    ]
+
+                    def selected = environments[params.DEPLOY_ENVIRONMENT]
+
+                    sh """
+                        docker rm -f ${selected.container} || true
+                        docker run -d \
+                            --name ${selected.container} \
+                            -p ${selected.port}:80 \
+                            react-finals-release:${BUILD_NUMBER}
+                    """
+                }
+            }
+        }
+
+        stage('Deployment Verification') {
+            steps {
+                script {
+                    echo "Deployment completed for ${params.DEPLOY_ENVIRONMENT}"
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CD Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CD Pipeline failed. Check deployment logs.'
+        }
+    }
+}
