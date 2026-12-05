@@ -24,9 +24,9 @@ pipeline {
             }
         }
 
-        stage('Generate Coverage') {
+        stage('Run Vitest Tests') {
             steps {
-                sh 'npm run coverage'
+                sh 'npm run test:coverage'
             }
         }
 
