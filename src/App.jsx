@@ -7,54 +7,6 @@ import './App.css'
 function App() {
   const [count, setCount] = useState(0)
 
-  function badCodeQuality() {
-    var unusedVariable = "This variable is never used"
-    var anotherUnusedVariable = 100
-    var projectStatus = "Testing"
-
-    let projectName = "SQE Finals"
-    projectName = "Changed Project Name"
-
-    if (true) {
-      console.log("This condition is always true")
-    }
-
-    function duplicateCalculation(number) {
-      return number * 2
-    }
-
-    function anotherDuplicateCalculation(number) {
-      return number * 2
-    }
-
-    function unnecessaryCalculation() {
-      let result = 10
-      result = result + 20
-      result = result * 2
-      return result
-    }
-
-    const unusedArray = [
-      "Jenkins",
-      "SonarQube",
-      "Docker",
-      "React",
-      "Vite"
-    ]
-
-    const unusedObject = {
-      name: "SQE Finals",
-      status: "Testing",
-      version: 1
-    }
-
-    if (projectStatus === "Testing") {
-      console.log("Testing in progress")
-    }
-
-    return duplicateCalculation(10)
-  }
-
   return (
     <>
       <section id="center">
