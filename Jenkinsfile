@@ -38,6 +38,7 @@ pipeline {
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
+
                     withSonarQubeEnv('SonarQube') {
                         sh """
                             ${scannerHome}/bin/sonar-scanner \
@@ -83,9 +84,11 @@ pipeline {
             steps {
                 sh 'tar -czf react-app-${BUILD_NUMBER}.tar.gz dist Dockerfile'
 
-                archiveArtifacts artifacts: 'react-app-*.tar.gz',
-                                 fingerprint: true,
-                                 allowEmptyArchive: false
+                archiveArtifacts(
+                    artifacts: 'react-app-*.tar.gz',
+                    fingerprint: true,
+                    allowEmptyArchive: false
+                )
             }
         }
     }
