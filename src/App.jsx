@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
@@ -6,64 +7,6 @@ import './App.css'
 
 function App() {
   const [count, setCount] = useState(0)
-
-  //function uselessMethod() {
-    //let studentName = "Yuni"//
-    //let projectName = "SQE Finals"//
-    //let projectStatus = "Testing"//
-    //let projectVersion = 1//
-
-    //const undefinedResult = unknownVariable
-    //const missingValue = anotherUndefinedVariable
-
-    //let unusedNumber = 100
-   // let unusedMessage = "This method is completely useless"
-
-    //if (projectStatus === "Testing") {
-     // console.log("Project is currently testing")
-   // }
-
-    if (count > 0) {
-      console.log("The counter has been increased")
-    }
-
-    for (let i = 0; i < 5; i++) {
-      console.log("Running useless loop:", i)
-    }
-
-    let result = 10
-
-    result = result + 20
-    result = result * 2
-    result = result / 0
-
-    const emptyArray = []
-    const emptyObject = {}
-
-    emptyArray.push("Nothing important")
-    emptyObject.fakeProperty = "No purpose"
-
-    function anotherUselessMethod() {
-      return nonexistentFunction()
-    }
-
-    function calculateSomething(value) {
-      return value + missingVariable
-    }
-
-    //const uselessData = [
-     // "Testing",
-     // "Jenkins",
-     // "SonarQube",
-     // "Docker",
-    // "React"
-   // ]
-
-    //uselessData.forEach((item) => {
-    //  console.log(item)
-   // })
-
-    const finalResult = undefinedResult + missingValue
 
     return {
       studentName,
