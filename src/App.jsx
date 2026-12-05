@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
@@ -8,21 +7,21 @@ import './App.css'
 function App() {
   const [count, setCount] = useState(0)
 
-  function uselessMethod() {
-    let studentName = "Yuni"
-    let projectName = "SQE Finals"
-    let projectStatus = "Testing"
-    let projectVersion = 1
+  //function uselessMethod() {
+    //let studentName = "Yuni"//
+    //let projectName = "SQE Finals"//
+    //let projectStatus = "Testing"//
+    //let projectVersion = 1//
 
-    const undefinedResult = unknownVariable
-    const missingValue = anotherUndefinedVariable
+    //const undefinedResult = unknownVariable
+    //const missingValue = anotherUndefinedVariable
 
-    let unusedNumber = 100
-    let unusedMessage = "This method is completely useless"
+    //let unusedNumber = 100
+   // let unusedMessage = "This method is completely useless"
 
-    if (projectStatus === "Testing") {
-      console.log("Project is currently testing")
-    }
+    //if (projectStatus === "Testing") {
+     // console.log("Project is currently testing")
+   // }
 
     if (count > 0) {
       console.log("The counter has been increased")
@@ -52,17 +51,17 @@ function App() {
       return value + missingVariable
     }
 
-    const uselessData = [
-      "Testing",
-      "Jenkins",
-      "SonarQube",
-      "Docker",
-      "React"
-    ]
+    //const uselessData = [
+     // "Testing",
+     // "Jenkins",
+     // "SonarQube",
+     // "Docker",
+    // "React"
+   // ]
 
-    uselessData.forEach((item) => {
-      console.log(item)
-    })
+    //uselessData.forEach((item) => {
+    //  console.log(item)
+   // })
 
     const finalResult = undefinedResult + missingValue
 
@@ -79,7 +78,7 @@ function App() {
       anotherUselessMethod,
       calculateSomething
     }
-  }
+  }//
 
   return (
     <>
